@@ -1,0 +1,158 @@
+import java.io.*;
+import java.util.*;
+
+class Book implements Comparable<Book> {
+    private int bookId;
+    private String title;
+    private String author;
+    private String category;
+    private boolean isIssued;
+
+    public Book(int bookId, String title, String author, String category) {
+        this.bookId = bookId;
+        this.title = title;
+        this.author = author;
+        this.category = category;
+        this.isIssued = false;
+    }
+
+    public int getBookId() { return bookId; }
+    public String getTitle() { return title; }
+    public String getAuthor() { return author; }
+    public String getCategory() { return category; }
+    public boolean isIssued() { return isIssued; }
+
+    public void markAsIssued() { isIssued = true; }
+    public void markAsReturned() { isIssued = false; }
+
+    public void displayBookDetails() {
+        System.out.println("ID: " + bookId + ", Title: " + title + ", Author: " + author + ", Category: " + category + ", Issued: " + isIssued);
+    }
+
+    @Override
+    public int compareTo(Book b) {
+        return this.title.compareToIgnoreCase(b.title);
+    }
+}
+
+class AuthorComparator implements Comparator<Book> {
+    public int compare(Book b1, Book b2) {
+        return b1.getAuthor().compareToIgnoreCase(b2.getAuthor());
+    }
+}
+
+class CategoryComparator implements Comparator<Book> {
+    public int compare(Book b1, Book b2) {
+        return b1.getCategory().compareToIgnoreCase(b2.getCategory());
+    }
+}
+
+class Member {
+    private int memberId;
+    private String name;
+    private String email;
+    private List<Integer> issuedBooks = new ArrayList<>();
+
+    public Member(int memberId, String name, String email) {
+        this.memberId = memberId;
+        this.name = name;
+        this.email = email;
+    }
+
+    public int getMemberId() { return memberId; }
+
+    public void addIssuedBook(int bookId) { issuedBooks.add(bookId); }
+
+    public void returnIssuedBook(int bookId) { issuedBooks.remove(Integer.valueOf(bookId)); }
+
+    public void displayMemberDetails() {
+        System.out.println("Member ID: " + memberId + ", Name: " + name + ", Email: " + email + ", Books: " + issuedBooks);
+    }
+}
+
+class LibraryManager {
+    Map<Integer, Book> books = new HashMap<>();
+    Map<Integer, Member> members = new HashMap<>();
+
+    private final String BOOK_FILE = "books.txt";
+    private final String MEMBER_FILE = "members.txt";
+
+    public void addBook(Book book) {
+        books.put(book.getBookId(), book);
+        saveBooks();
+    }
+
+    public void addMember(Member m) {
+        members.put(m.getMemberId(), m);
+        saveMembers();
+    }
+
+    public void issueBook(int bookId, int memberId) {
+        Book b = books.get(bookId);
+        Member m = members.get(memberId);
+        if (b != null && m != null && !b.isIssued()) {
+            b.markAsIssued();
+            m.addIssuedBook(bookId);
+            saveBooks(); saveMembers();
+            System.out.println("Book issued successfully.");
+        } else {
+            System.out.println("Issue failed.");
+        }
+    }
+
+    public void returnBook(int bookId, int memberId) {
+        Book b = books.get(bookId);
+        Member m = members.get(memberId);
+        if (b != null && m != null) {
+            b.markAsReturned();
+            m.returnIssuedBook(bookId);
+            saveBooks(); saveMembers();
+            System.out.println("Book returned successfully.");
+        }
+    }
+
+    public void searchBooks(String keyword) {
+        books.values().stream()
+            .filter(b -> b.getTitle().contains(keyword) || b.getAuthor().contains(keyword) || b.getCategory().contains(keyword))
+            .forEach(Book::displayBookDetails);
+    }
+
+    public void sortBooksByTitle() {
+        List<Book> list = new ArrayList<>(books.values());
+        Collections.sort(list);
+        list.forEach(Book::displayBookDetails);
+    }
+
+    public void sortBooksByAuthor() {
+        List<Book> list = new ArrayList<>(books.values());
+        list.sort(new AuthorComparator());
+        list.forEach(Book::displayBookDetails);
+    }
+
+    public void saveBooks() {
+        try (BufferedWriter bw = new BufferedWriter(new FileWriter(BOOK_FILE))) {
+            for (Book b : books.values()) {
+                bw.write(b.getBookId() + "," + b.getTitle() + "," + b.getAuthor() + "," + b.getCategory() + "," + b.isIssued());
+                bw.newLine();
+            }
+        } catch (Exception e) { e.printStackTrace(); }
+    }
+
+    public void saveMembers() {
+        try (BufferedWriter bw = new BufferedWriter(new FileWriter(MEMBER_FILE))) {
+            for (Member m : members.values()) {
+                bw.write(m.getMemberId() + "," + m.toString()); // Simplified
+                bw.newLine();
+            }
+        } catch (Exception e) { e.printStackTrace(); }
+    }
+}
+
+public class MainApp {
+    public static void main(String[] args) {
+        LibraryManager lm = new LibraryManager();
+        Scanner sc = new Scanner(System.in);
+
+        System.out.println("Welcome to City Library Digital Management System");
+    }
+}
